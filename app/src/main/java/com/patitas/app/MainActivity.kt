@@ -66,6 +66,9 @@ fun PatitasApp() {
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showPublish by remember { mutableStateOf(false) }
     var publicationNotice by remember { mutableStateOf("") }
+    var showReview by remember { mutableStateOf(false) }
+    var reviewQueue by remember { mutableStateOf(listOf("Rocky · Perro · Capital", "Mora · Gata · Rawson")) }
+    var reviewMessage by remember { mutableStateOf("") }
 
     val filteredPets = pets.filter { pet ->
         (category == "Todos" || pet.kind.contains(category, ignoreCase = true)) &&
@@ -186,15 +189,16 @@ fun PatitasApp() {
                         }
                     }
                     NavigationBar(containerColor = Color.White) {
-                        listOf("Inicio", "Favoritos", "Publicar", "Perfil").forEach { destination ->
+                        listOf("Inicio", "Favoritos", "Publicar", "Revisión", "Perfil").forEach { destination ->
                             NavigationBarItem(
                                 selected = tab == destination,
-                                onClick = { if (destination == "Publicar") showPublish = true else tab = destination },
+                                onClick = { when (destination) { "Publicar" -> showPublish = true; "Revisión" -> showReview = true; else -> tab = destination } },
                                 icon = {
                                     Icon(
                                         when (destination) {
                                             "Favoritos" -> Icons.Default.Favorite
                                             "Publicar" -> Icons.Default.Pets
+                                            "Revisión" -> Icons.Default.Search
                                             "Perfil" -> Icons.Default.Person
                                             else -> Icons.Default.Home
                                         },
@@ -213,9 +217,87 @@ fun PatitasApp() {
                         onSubmit = { publicationNotice = "¡Listo! Tu publicación quedó pendiente de revisión. Todavía no será visible para otros usuarios."; showPublish = false }
                     )
                 }
+                if (showReview) {
+                    ReviewDialog(
+                        pendingItems = reviewQueue,
+                        message = reviewMessage,
+                        onDismiss = { showReview = false },
+                        onDecision = { item, approved, reviewer ->
+                            reviewQueue = reviewQueue - item
+                            reviewMessage = if (approved) "$item fue aprobada por $reviewer (demostración)." else "$item fue rechazada por $reviewer (demostración)."
+                        }
+                    )
+                }
             }
         }
     }
+}
+
+
+@Composable
+fun ReviewDialog(
+    pendingItems: List<String>,
+    message: String,
+    onDismiss: () -> Unit,
+    onDecision: (String, Boolean, String) -> Unit
+) {
+    var reviewerType by remember { mutableStateOf("Administrador") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Panel de revisión 🛡️", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Acceso de demostración: elegí el tipo de revisor para probar el flujo.", color = Muted, fontSize = 13.sp)
+                Text("Tipo de revisor", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Administrador", "Protectora verificada").forEach { role ->
+                        FilterChip(
+                            selected = reviewerType == role,
+                            onClick = { reviewerType = role },
+                            label = { Text(if (role == "Protectora verificada") "Protectora" else "Admin") }
+                        )
+                    }
+                }
+                Text("Pendientes: ${pendingItems.size}", fontWeight = FontWeight.Bold)
+                if (pendingItems.isEmpty()) {
+                    Text("¡No hay publicaciones pendientes! 💗", color = Muted)
+                } else {
+                    pendingItems.forEach { item ->
+                        Column(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(Color.White).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text(item, fontWeight = FontWeight.Bold)
+                            Text("Estado: pendiente de verificación", color = Coral, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = { onDecision(item, true, reviewerType) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6EAA82)),
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Aprobar") }
+                                OutlinedButton(
+                                    onClick = { onDecision(item, false, reviewerType) },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Rechazar") }
+                            }
+                        }
+                    }
+                }
+                if (message.isNotBlank()) {
+                    Text(message, color = Ink, fontSize = 12.sp)
+                }
+                Text(
+                    "Importante: este panel es una maqueta local. En producción, el servidor deberá validar la identidad, el rol y la verificación de cada protectora; no alcanza con elegir un rol en pantalla.",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
+        containerColor = Cream
+    )
 }
 
 @Composable
