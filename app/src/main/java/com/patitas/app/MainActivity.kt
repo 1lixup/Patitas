@@ -64,6 +64,7 @@ fun PatitasApp() {
     var selectedPet by remember { mutableStateOf<Pet?>(null) }
     var tab by remember { mutableStateOf("Inicio") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
+    var showPublish by remember { mutableStateOf(false) }
 
     val filteredPets = pets.filter { pet ->
         (category == "Todos" || pet.kind.contains(category, ignoreCase = true)) &&
@@ -101,8 +102,7 @@ fun PatitasApp() {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("¡Hola! 🐾", color = Coral, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Text("Un hogar, una nueva
-historia de amor", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 32.sp)
+                                    Text("Un hogar, una nueva\nhistoria de amor", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 32.sp)
                                 }
                                 Box(
                                     modifier = Modifier.size(64.dp).clip(CircleShape).background(Peach),
@@ -175,14 +175,15 @@ historia de amor", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraB
                         }
                     }
                     NavigationBar(containerColor = Color.White) {
-                        listOf("Inicio", "Favoritos", "Perfil").forEach { destination ->
+                        listOf("Inicio", "Favoritos", "Publicar", "Perfil").forEach { destination ->
                             NavigationBarItem(
                                 selected = tab == destination,
-                                onClick = { tab = destination },
+                                onClick = { if (destination == "Publicar") showPublish = true else tab = destination },
                                 icon = {
                                     Icon(
                                         when (destination) {
                                             "Favoritos" -> Icons.Default.Favorite
+                                            "Publicar" -> Icons.Default.Pets
                                             "Perfil" -> Icons.Default.Person
                                             else -> Icons.Default.Home
                                         },
@@ -195,9 +196,52 @@ historia de amor", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraB
                         }
                     }
                 }
+                if (showPublish) {
+                    PublishDialog(
+                        onDismiss = { showPublish = false },
+                        onSubmit = { showPublish = false }
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+fun PublishDialog(onDismiss: () -> Unit, onSubmit: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf("Perro") }
+    var age by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Publicar un animalito 🐾", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Completá los datos. Tu publicación será revisada antes de aparecer en adopciones.", color = Muted, fontSize = 13.sp)
+                OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Perro", "Gato").forEach { option ->
+                        FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(option) })
+                    }
+                }
+                OutlinedTextField(age, { age = it }, label = { Text("Edad aproximada") }, singleLine = true)
+                OutlinedTextField(location, { location = it }, label = { Text("Localidad") }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text("Descripción") }, minLines = 2)
+                Text("🔎 Estado: pendiente de verificación", color = Coral, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSubmit,
+                enabled = name.isNotBlank() && age.isNotBlank() && location.isNotBlank() && description.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Coral)
+            ) { Text("Enviar a revisión") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        containerColor = Cream
+    )
 }
 
 @Composable
