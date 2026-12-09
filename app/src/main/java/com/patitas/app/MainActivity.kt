@@ -65,6 +65,7 @@ fun PatitasApp() {
     var tab by remember { mutableStateOf("Inicio") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showPublish by remember { mutableStateOf(false) }
+    var publicationNotice by remember { mutableStateOf("") }
 
     val filteredPets = pets.filter { pet ->
         (category == "Todos" || pet.kind.contains(category, ignoreCase = true)) &&
@@ -98,6 +99,16 @@ fun PatitasApp() {
                         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
+                        if (publicationNotice.isNotBlank()) {
+                            item {
+                                Text(
+                                    publicationNotice,
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint).padding(13.dp),
+                                    color = Ink,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
@@ -199,7 +210,7 @@ fun PatitasApp() {
                 if (showPublish) {
                     PublishDialog(
                         onDismiss = { showPublish = false },
-                        onSubmit = { showPublish = false }
+                        onSubmit = { publicationNotice = "¡Listo! Tu publicación quedó pendiente de revisión. Todavía no será visible para otros usuarios."; showPublish = false }
                     )
                 }
             }
